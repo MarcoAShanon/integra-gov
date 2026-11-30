@@ -1,0 +1,40 @@
+SIAPE - SISTEMA INTEGRADO DE ADMINISTRACAO DE RECURSOS HUMANOS                                             PAGINA       :         1
+L.A54120.DE                                                                                                MES PAGAMENTO:   JAN2026
+FICHA FINANCEIRA PENSIONISTA REFERENTE A 2024                                                              EMITIDO EM   : 02JAN2026
+ORGAO : 99999 - ORGAO FICTICIO DE TESTE                    UNID.PAGADORA: 000000555 - UPAG FICTICIA DE TESTE                  - DF
+BENEF: 99999999 - MARIA DA SILVA TESTE                           BANCO/AGENCIA/C.CORRENTE : 999/00000-0/000000000000-0  DEP.IR :
+INST.: 8888888  - JOAO PEREIRA TESTADO
+-----------------------------------------------------------------------------------------------------------------------------------
+   R U B R I C A                R/D SEQ           JAN            FEV            MAR            ABR            MAI            JUN
+-----------------------------------------------------------------------------------------------------------------------------------
+00596 PENSAO BASICA FICTICIA     R  0           1.000,00       1.000,00       1.000,00       1.000,00       1.000,00       1.000,00
+00597 PENSAO COMPLEMENTAR FICTIC    0             500,00         500,00         500,00         500,00         500,00         500,00
+34094 CONTRIB ASSOCIATIVA FICTIC D  1              10,00          10,00          10,00          10,00          10,00          10,00
+34446 EMPREST BCO FICTICIO - XYZ    1              20,00          20,00          20,00          20,00          20,00          20,00
+                                    2             300,00         300,00         300,00         300,00         300,00         300,00
+                                    3              50,00          50,00          50,00
+                                    5                                                                                         40,00
+34925 CONTRIB PREV FICTICIA         1               5,00           5,00           5,00           5,00           5,00           5,00
+
+**** T O T A L   B R U T O          ****        1.500,00       1.500,00       1.500,00       1.500,00       1.500,00       1.500,00
+**** T O T A L   D E S C O N T O S  ****          385,00         385,00         385,00         335,00         335,00         375,00
+**** T O T A L   L I Q U I D O      ****        1.115,00       1.115,00       1.115,00       1.165,00       1.165,00       1.125,00
+SIAPE - SISTEMA INTEGRADO DE ADMINISTRACAO DE RECURSOS HUMANOS                                             PAGINA       :         2
+L.A54120.DE                                                                                                MES PAGAMENTO:   JAN2026
+FICHA FINANCEIRA PENSIONISTA REFERENTE A 2024                                                              EMITIDO EM   : 02JAN2026
+ORGAO : 99999 - ORGAO FICTICIO DE TESTE                    UNID.PAGADORA: 000000555 - UPAG FICTICIA DE TESTE                  - DF
+BENEF: 99999999 - MARIA DA SILVA TESTE                           BANCO/AGENCIA/C.CORRENTE : 999/00000-0/000000000000-0  DEP.IR :
+INST.: 8888888  - JOAO PEREIRA TESTADO
+-----------------------------------------------------------------------------------------------------------------------------------
+   R U B R I C A                R/D SEQ           JUL            AGO            SET            OUT            NOV            DEZ
+-----------------------------------------------------------------------------------------------------------------------------------
+00596 PENSAO BASICA FICTICIA     R  0           1.000,00       1.000,00       1.000,00       1.000,00       1.000,00       1.000,00
+00597 PENSAO COMPLEMENTAR FICTIC    0             500,00         500,00         500,00         500,00         500,00         500,00
+34094 CONTRIB ASSOCIATIVA FICTIC D  1              10,00          10,00          10,00          10,00          10,00          10,00
+                                    4              15,00          15,00          15,00          15,00          15,00          15,00
+34446 EMPREST BCO FICTICIO - XYZ    1              20,00          20,00          20,00          20,00          20,00          20,00
+                                    2             300,00         300,00         300,00         300,00         300,00         300,00
+
+**** T O T A L   B R U T O          ****        1.500,00       1.500,00       1.500,00       1.500,00       1.500,00       1.500,00
+**** T O T A L   D E S C O N T O S  ****          345,00         345,00         345,00         345,00         345,00         345,00
+**** T O T A L   L I Q U I D O      ****        1.155,00       1.155,00       1.155,00       1.155,00       1.155,00       1.155,00

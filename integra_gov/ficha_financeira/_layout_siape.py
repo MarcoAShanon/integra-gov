@@ -57,6 +57,11 @@ ASSINATURA = "L.A54120.DE"
 _CABECALHO_TABELA = "R U B R I C A"
 _SEPARADOR = re.compile(r"^-+$")
 _RUBRICA = re.compile(r"^\d{5} ")
+#: Linha de continuação: tudo em branco antes da coluna ``SEQ`` e um número
+#: nela. É como o relatório imprime as demais sequências da mesma rubrica
+#: (vários empréstimos de um mesmo banco, por exemplo): o código, a descrição
+#: e o ``R/D`` só saem na primeira linha.
+_CONTINUACAO = re.compile(r"^ {%d}\d" % SEQUENCIA.start)
 _TOTAL = re.compile(r"^\*{4}")
 
 _RE_TITULO = re.compile(r"FICHA FINANCEIRA\s+(.+?)\s+REFERENTE A\s+(\d{4})")
@@ -225,14 +230,26 @@ def _parsear_corpo(
 ) -> tuple[tuple[LinhaCrua, ...], tuple[TotaisMes, ...]]:
     linhas_cruas: list[LinhaCrua] = []
     acumulado: dict[Competencia, dict[str, Optional[Decimal]]] = {}
+    # A última rubrica com código, a quem pertence uma linha de continuação.
+    anterior: Optional[LinhaCrua] = None
 
     for texto in corpo:
         if not texto.strip() or _SEPARADOR.match(texto.strip()):
             continue
         if _RUBRICA.match(texto):
-            linhas_cruas.append(_linha_de_rubrica(texto, por_coluna,
-                                                  numero_pagina))
+            anterior = _linha_de_rubrica(texto, por_coluna, numero_pagina)
+            linhas_cruas.append(anterior)
+        elif _CONTINUACAO.match(texto):
+            if anterior is None:
+                raise LinhaNaoReconhecidaError(
+                    f"linha de continuação sem rubrica antes dela na página "
+                    f"{numero_pagina}: {texto.strip()!r}",
+                    linha=texto, pagina=numero_pagina)
+            linhas_cruas.append(_linha_de_continuacao(
+                texto, anterior, por_coluna, numero_pagina))
         elif _TOTAL.match(texto.lstrip()):
+            # Depois de um total não há rubrica a continuar.
+            anterior = None
             _acumular_total(texto, por_coluna, acumulado, numero_pagina)
         else:
             raise LinhaNaoReconhecidaError(
@@ -270,6 +287,25 @@ def _linha_de_rubrica(texto: str,
         sequencia=_inteiro(texto[SEQUENCIA]),
         valores=_valores(texto, por_coluna, numero_pagina),
         # Uma tabela por página, neste layout.
+        tabela=numero_pagina,
+    )
+
+
+def _linha_de_continuacao(texto: str, anterior: LinhaCrua,
+                          por_coluna: Sequence[Optional[Competencia]],
+                          numero_pagina: int) -> LinhaCrua:
+    """Mais uma sequência da rubrica ``anterior``: mesmo código e descrição.
+
+    O ``R/D`` fica ``None``, como impresso: a continuação vem logo depois da
+    rubrica, então a herança de grupo da conciliação lhe dá a mesma natureza
+    — e marca, com razão, que ela foi inferida.
+    """
+    return LinhaCrua(
+        rubrica=anterior.rubrica,
+        descricao=anterior.descricao,
+        natureza_declarada=None,
+        sequencia=_inteiro(texto[SEQUENCIA]),
+        valores=_valores(texto, por_coluna, numero_pagina),
         tabela=numero_pagina,
     )
 

@@ -468,3 +468,80 @@ def test_pagina_do_layout_sem_titulo_levanta_em_vez_de_sumir():
 
     assert exc.value.pagina == 4
     assert "título" in str(exc.value)
+
+
+# --------------------------------------------------------------------------
+# Linha de continuação: outra sequência da mesma rubrica, sem código
+# --------------------------------------------------------------------------
+
+def _continuacao(seq: str, valores=()) -> str:
+    """Linha sem código nem descrição: só a sequência e os valores."""
+    return _linha(rubrica="", descricao="", marcador=" ", seq=seq,
+                  valores=valores)
+
+
+def test_continuacao_vira_linha_da_rubrica_anterior_com_sequencia_propria():
+    corpo = [
+        _linha("34446", "EMPREST BCO PRIVADOS - BRA", " ", "1", ("24,76",)),
+        _continuacao("2", ("386,00",)),
+        _continuacao("3", ("174,03",)),
+    ]
+    linhas = parsear_paginas([_pagina(corpo)])[0].linhas
+
+    assert [(lin.rubrica, lin.descricao, lin.sequencia) for lin in linhas] == [
+        ("34446", "EMPREST BCO PRIVADOS - BRA", 1),
+        ("34446", "EMPREST BCO PRIVADOS - BRA", 2),
+        ("34446", "EMPREST BCO PRIVADOS - BRA", 3),
+    ]
+    assert linhas[1].valores == ((Competencia(2024, 1), Decimal("386.00")),)
+    assert linhas[2].tabela == linhas[0].tabela
+
+
+def test_continuacao_casa_os_valores_por_coluna():
+    corpo = [
+        _linha("34116", "EMPREST BCO OFICIAL - BCO", " ", "2", ("128,28",)),
+        _continuacao("3", ("", "", "", "", "", "107,63")),
+    ]
+    continuacao = parsear_paginas([_pagina(corpo)])[0].linhas[1]
+    assert continuacao.valores == ((Competencia(2024, 6), Decimal("107.63")),)
+
+
+def test_continuacao_deixa_o_marcador_em_branco_como_impresso():
+    # A coluna R/D da continuação vem em branco: o parser não inventa o
+    # marcador. A herança de grupo da conciliação dá a ela a natureza da
+    # rubrica, porque a continuação vem logo depois dela.
+    corpo = [
+        _linha("34094", "CONTRIB ASSOCIATIVA", "D", "1", ("42,46",)),
+        _continuacao("4", ("15,00",)),
+    ]
+    linhas = parsear_paginas([_pagina(corpo)])[0].linhas
+    assert [lin.natureza_declarada for lin in linhas] == ["D", None]
+
+
+def test_continuacao_sem_rubrica_antes_na_pagina_levanta():
+    # Sem rubrica anterior não há a quem atribuir os valores: perda de dado
+    # nunca é silenciosa.
+    corpo = [_continuacao("2", ("386,00",))]
+    with pytest.raises(LinhaNaoReconhecidaError) as exc:
+        parsear_paginas([_pagina(corpo, numero=3)])
+    assert exc.value.pagina == 3
+    assert "continuação" in str(exc.value)
+
+
+def test_continuacao_depois_de_um_total_levanta():
+    corpo = [
+        _linha("00596", "PENSAO CIVIL", "R", "0", ("1,00",)),
+        _total("T O T A L   B R U T O", ("1,00",)),
+        _continuacao("2", ("1,00",)),
+    ]
+    with pytest.raises(LinhaNaoReconhecidaError):
+        parsear_paginas([_pagina(corpo)])
+
+
+def test_linha_sem_codigo_e_sem_sequencia_continua_levantando():
+    corpo = [
+        _linha("00596", "PENSAO CIVIL", "R", "0", ("1,00",)),
+        _continuacao(" ", ("1,00",)),
+    ]
+    with pytest.raises(LinhaNaoReconhecidaError):
+        parsear_paginas([_pagina(corpo)])
