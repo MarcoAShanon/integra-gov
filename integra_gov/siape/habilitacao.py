@@ -48,6 +48,10 @@ class TrocaHabilitacao:
     LINHA_INICIO_LISTA = 12
 
     TECLA_SELECIONAR = "X"
+    #: O ``*`` logo depois do ``( _ )`` marca a habilitação ATIVA: o TROCAHAB
+    #: move o asterisco para a linha escolhida (validado ao vivo em 30/11/2026
+    #: contra o cabeçalho ``ORGAO: NNNNN`` das transações).
+    _RE_ATIVA = re.compile(r"\)\s*\*")
     TECLA_CONFIRMAR = "S"
 
     MAX_PAGINAS = 20
@@ -178,7 +182,10 @@ class TrocaHabilitacao:
                     _log.info(
                         "Habilitação encontrada na linha %d (%s)", linha, descricao
                     )
-                    self._selecionar_na_linha(linha)
+                    if self._linha_ativa(tela, linha):
+                        self._sair_sem_trocar(linha)
+                    else:
+                        self._selecionar_na_linha(linha)
                     return
             if self._tem_proxima_pagina(tela):
                 self.controle.enviar_teclas("{F8}")
@@ -192,6 +199,19 @@ class TrocaHabilitacao:
             f"habilitação não encontrada após {self.MAX_PAGINAS} páginas "
             f"(candidatos tentados: {self._descricao_candidatos(candidatos)})"
         )
+
+    def _linha_ativa(self, tela: str, linha: int) -> bool:
+        """``True`` se a ``linha`` da lista é a habilitação ativa (``*``)."""
+        texto = tela[(linha - 1) * self.CARACTERES_POR_LINHA:
+                     linha * self.CARACTERES_POR_LINHA]
+        return bool(self._RE_ATIVA.search(texto))
+
+    def _sair_sem_trocar(self, linha: int) -> None:
+        """Alvo já ativo: sai da lista (F3) e volta ao menu (F2), sem marcar."""
+        self.controle.enviar_teclas("{F3}")
+        time.sleep(self.DELAY_CURTO)
+        self.controle.enviar_teclas("{F2}")
+        _log.info("Habilitação da linha %d já estava ativa (*); nada a trocar", linha)
 
     def _selecionar_na_linha(self, linha: int) -> None:
         num_tabs = linha - self.LINHA_INICIO_LISTA
