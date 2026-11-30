@@ -71,6 +71,11 @@ cobertas por teste mockado e, na ficha financeira, pelas fichas reais da suíte.
   a 9 dígitos em qualquer ponto da linha. Uma opção com matrícula de 5 dígitos
   e um número de processo no lugar do nome devolvia um pedaço do processo como
   matrícula. Agora a matrícula é o número logo depois do `)`, de 1 a 9 dígitos.
+- **TROCAHAB com o órgão alvo já ativo.** `TrocaHabilitacao` sempre ia com
+  TAB até a linha do alvo e marcava X, ENTER, S, ENTER, F2, mesmo quando ele já
+  era a habilitação ativa. O `*` depois do `( _ )` marca a ativa (validado ao
+  vivo: o TROCAHAB move o asterisco e o cabeçalho das transações confirma).
+  Com o alvo já marcado, agora só sai da lista (F3) e volta ao menu (F2).
 
 ### Alterado — SEI 5.0.4
 O ColaboraGov/MGI passou do SEI 4.1.5 para o **5.0.4** no fim de setembro de

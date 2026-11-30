@@ -267,3 +267,54 @@ def test_retrocompat_chamada_posicional_antiga():
 
     enviados = [ch.args[0] for ch in c.enviar_teclas.call_args_list if ch.args]
     assert "X" in enviados
+
+
+# --------------------------------------------------------------------------
+# Órgão alvo já ativo: o '*' à esquerda marca a habilitação ativa
+# --------------------------------------------------------------------------
+# Validado ao vivo (30/11/2026): trocar pelo TROCAHAB move o '*' para a linha
+# escolhida, e o cabeçalho das transações ("ORGAO: NNNNN") confirma que é a
+# ativa. Com o alvo já marcado, basta sair (F3) e voltar ao menu (F2).
+
+LISTA_COM_ATIVO = {
+    12: "  ( _ )   99994           ORGAO             ADM+OPER  15OUT2026            NAO",
+    13: "  ( _ ) * 99995           ORGAO             ADM+OPER  15OUT2026            NAO",
+    14: "  ( _ )   99996           ORGAO             OPERAC    22JUL2026            NAO",
+}
+
+
+def test_alvo_ja_ativo_sai_sem_marcar():
+    c = _controle()
+    c.copiar_tela.return_value = _tela_com_linhas(LISTA_COM_ATIVO)
+    troca = TrocaHabilitacao(c, "99995")
+
+    troca.trocar()
+
+    enviados = [ch.args[0] for ch in c.enviar_teclas.call_args_list if ch.args]
+    assert "X" not in enviados and "S" not in enviados
+    assert "{TAB}" not in enviados
+    assert enviados[enviados.index("TROCAHAB"):][-2:] == ["{F3}", "{F2}"]
+    assert troca.habilitacao_atual() == ("99995", "")
+
+
+def test_alvo_em_outra_linha_que_nao_a_ativa_troca_normalmente():
+    c = _controle()
+    c.copiar_tela.return_value = _tela_com_linhas(LISTA_COM_ATIVO)
+
+    TrocaHabilitacao(c, "99996").trocar()
+
+    enviados = [ch.args[0] for ch in c.enviar_teclas.call_args_list if ch.args]
+    assert enviados.count("{TAB}") == 2  # linha 14 - 12
+    assert "X" in enviados and "S" in enviados
+
+
+def test_alvo_com_upag_ja_ativo_tambem_sai_sem_marcar():
+    c = _controle()
+    c.copiar_tela.return_value = _tela_com_linhas(
+        {12: "  ( _ ) * 26232 000987654  UNIDADE           ADM+OPER  15OUT2026  NAO"})
+
+    TrocaHabilitacao(c, "26232", "987654").trocar()
+
+    enviados = [ch.args[0] for ch in c.enviar_teclas.call_args_list if ch.args]
+    assert "X" not in enviados
+    assert enviados[-2:] == ["{F3}", "{F2}"]
