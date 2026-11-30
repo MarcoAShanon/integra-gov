@@ -167,6 +167,59 @@ def test_selecao_tolera_zeros_a_esquerda(tmp_path):
     assert "X" in enviados
 
 
+def test_selecao_le_matricula_curta_pela_posicao(tmp_path):
+    # Tela real (com nomes trocados): a 2ª opção tem matrícula de 5 dígitos e,
+    # no lugar do nome, um número de processo. Buscar "6 a 9 dígitos em
+    # qualquer lugar da linha" pulava a matrícula e pegava pedaço do processo.
+    tela = _tela_selecao(
+        "          (   )  1111111  FULANO DE TAL",
+        "          (   )  36347    PROCESSO N. 999999999000001",
+    )
+    c = _controle_posicionavel(tela)
+    ficha = FichaAnualPensionista(c, pasta_saida=tmp_path)
+    with pytest.raises(InstituidorObrigatorio) as exc:
+        ficha._posicionar("0000002", None)
+    assert exc.value.matriculas_encontradas == ["1111111", "36347"]
+
+
+def test_selecao_escolhe_a_opcao_de_matricula_curta(tmp_path):
+    tela = _tela_selecao(
+        "          (   )  1111111  FULANO DE TAL",
+        "          (   )  36347    PROCESSO N. 999999999000001",
+    )
+    c = _controle_posicionavel(tela)
+    ficha = FichaAnualPensionista(c, pasta_saida=tmp_path)
+    ficha._posicionar("0000002", "0036347")
+    enviados = [ch.args[0] for ch in c.enviar_teclas.call_args_list if ch.args]
+    assert enviados.count("{TAB}") == 1  # 2ª opção
+    assert "X" in enviados
+
+
+def test_pasta_saida_relativa_vira_absoluta(tmp_path, monkeypatch):
+    # A janela nativa de salvar resolve caminho relativo a partir da ÚLTIMA
+    # pasta que ela usou, não do diretório do processo: "O caminho não existe"
+    # e a extração morria esperando o PDF.
+    monkeypatch.chdir(tmp_path)
+    ficha = FichaAnualPensionista(_controle(), pasta_saida=Path("fichas"))
+    assert ficha.pasta_saida.is_absolute()
+    assert ficha.pasta_saida == (tmp_path / "fichas").resolve()
+
+
+def test_dialogo_recebe_caminho_absoluto(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    c = _controle_posicionavel("")
+    ficha = FichaAnualPensionista(c, pasta_saida="fichas")
+    recebidos = []
+
+    def _salva(caminho):
+        recebidos.append(caminho)
+        caminho.write_bytes(b"%PDF-conteudo")
+
+    with patch.object(ficha, "_janela_salvar_existe", return_value=True),          patch.object(ficha, "_salvar_via_dialogo", side_effect=_salva):
+        ficha._processar_ano("0000001", 2024)
+    assert recebidos[0].is_absolute()
+
+
 def _ficha_ano(tmp_path, tela_terminal=""):
     c = _controle_posicionavel(tela_terminal)
     return FichaAnualPensionista(c, pasta_saida=tmp_path), c
