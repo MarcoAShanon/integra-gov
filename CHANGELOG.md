@@ -50,6 +50,16 @@ cobertas por teste mockado e, na ficha financeira, pelas fichas reais da suíte.
   `requires-python >=3.9` na época, e o job `test (3.9)` do CI falhava na
   coleta dos testes do SIAPE. Corrigido com o import que os demais módulos já
   tinham.
+- **Ficha financeira do SIAPE (formato A): linha de continuação.** A linha sem
+  código de rubrica, só com a sequência e os valores, levantava
+  `LinhaNaoReconhecidaError`. É como o relatório imprime as outras sequências
+  da mesma rubrica (vários empréstimos de um banco, por exemplo). Agora ela
+  vira mais uma linha da rubrica anterior, com o mesmo código e a mesma
+  descrição. O `R/D` fica em branco, como impresso, e a herança de grupo da
+  conciliação dá a ela a natureza da rubrica. A conferência com os totais
+  passa a contar essas linhas. Continuação sem rubrica antes dela na página
+  continua levantando. Testado com fixture sintética e com uma ficha real de
+  quatro exercícios (fora do repositório).
 
 ### Alterado — SEI 5.0.4
 O ColaboraGov/MGI passou do SEI 4.1.5 para o **5.0.4** no fim de setembro de
