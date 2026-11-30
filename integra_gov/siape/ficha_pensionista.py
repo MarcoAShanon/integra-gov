@@ -49,6 +49,9 @@ class FichaAnualPensionista:
     Args:
         controle: :class:`ControleTerminal3270` conectado.
         pasta_saida: pasta onde os PDFs anuais são salvos (criada se preciso).
+            Caminho relativo é resolvido para absoluto contra o diretório
+            atual: a janela nativa de salvar interpretaria o relativo a partir
+            da última pasta que ela usou ("O caminho não existe").
         impressora: nome da impressora de PDF esperada no ambiente — usada em
             mensagens de erro quando a janela de salvar não aparece (o módulo
             NÃO configura a impressora).
@@ -66,6 +69,7 @@ class FichaAnualPensionista:
     # Geometria da tela de seleção de instituidores (validada em produção).
     LINHA_INICIO_LISTA_INSTITUIDORES = 7
     LINHA_FIM_LISTA_INSTITUIDORES = 18
+    _RE_MATRICULA_OPCAO = re.compile(r"\)\s*(\d{1,9})\b")
 
     # Esperas (valores otimizados validados; máquinas lentas podem folgar).
     DELAY_PADRAO = 0.5
@@ -82,7 +86,7 @@ class FichaAnualPensionista:
         impressora: str = "Microsoft Print to PDF",
     ):
         self.controle = controle
-        self.pasta_saida = Path(pasta_saida)
+        self.pasta_saida = Path(pasta_saida).resolve()
         self.pasta_saida.mkdir(parents=True, exist_ok=True)
         self.impressora = impressora
 
@@ -202,7 +206,12 @@ class FichaAnualPensionista:
         )
 
     def _matriculas_da_selecao(self, tela: str) -> list[str]:
-        """Matrículas das linhas de opção (com parênteses), na ordem da tela."""
+        """Matrículas das linhas de opção (com parênteses), na ordem da tela.
+
+        A matrícula é o primeiro número logo depois do ``)``, de qualquer
+        tamanho: há instituidor com matrícula de 5 dígitos, e o campo do nome
+        pode trazer números (ex.: ``PROCESSO N. 999...``) que não são matrícula.
+        """
         largura = ControleTerminal3270.CARACTERES_POR_LINHA
         matriculas: list[str] = []
         for n_linha in range(
@@ -212,9 +221,9 @@ class FichaAnualPensionista:
             linha = tela[(n_linha - 1) * largura : n_linha * largura]
             if "(" not in linha or ")" not in linha:
                 continue
-            numeros = re.findall(r"\d{6,9}", linha)
-            if numeros:
-                matriculas.append(numeros[0])
+            achado = self._RE_MATRICULA_OPCAO.search(linha)
+            if achado:
+                matriculas.append(achado.group(1))
         return matriculas
 
     # ----- processamento de um ano -----

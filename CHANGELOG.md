@@ -60,6 +60,17 @@ cobertas por teste mockado e, na ficha financeira, pelas fichas reais da suíte.
   passa a contar essas linhas. Continuação sem rubrica antes dela na página
   continua levantando. Testado com fixture sintética e com uma ficha real de
   quatro exercícios (fora do repositório).
+- **Ficha anual do pensionista (SIAPE 3270): pasta de saída relativa.**
+  `FichaAnualPensionista` passava o caminho como recebido para a janela nativa
+  "Salvar Saída de Impressão como", que interpreta caminho relativo a partir da
+  última pasta que ela usou. O resultado era o aviso "O caminho não existe", o
+  diálogo aberto e `TransacaoError` esperando o PDF. Agora `pasta_saida` é
+  resolvida para caminho absoluto no construtor.
+- **Ficha anual do pensionista (SIAPE 3270): matrícula curta de instituidor.**
+  Na tela de seleção da pensão múltipla, a matrícula era o primeiro número de 6
+  a 9 dígitos em qualquer ponto da linha. Uma opção com matrícula de 5 dígitos
+  e um número de processo no lugar do nome devolvia um pedaço do processo como
+  matrícula. Agora a matrícula é o número logo depois do `)`, de 1 a 9 dígitos.
 
 ### Alterado — SEI 5.0.4
 O ColaboraGov/MGI passou do SEI 4.1.5 para o **5.0.4** no fim de setembro de
