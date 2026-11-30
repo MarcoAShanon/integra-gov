@@ -76,6 +76,13 @@ cobertas por teste mockado e, na ficha financeira, pelas fichas reais da suíte.
   era a habilitação ativa. O `*` depois do `( _ )` marca a ativa (validado ao
   vivo: o TROCAHAB move o asterisco e o cabeçalho das transações confirma).
   Com o alvo já marcado, agora só sai da lista (F3) e volta ao menu (F2).
+- **SIAPE 3270: cursor fora da linha de comando.** `garantir_menu_principal`
+  conferia que o `COMANDO.....` estava visível, mas não onde estava o cursor.
+  Ao sair de uma transação com F3, o menu volta com o cursor nos campos de
+  opção, e um comando digitado em seguida se espalhava (`TROCAHAB` virava `TRO`
+  nas opções e `CAHAB` no COMANDO). Agora, ao achar o menu, ele tecla HOME,
+  Shift+TAB e END: o cursor vai para o COMANDO e o campo fica limpo. Isso vale
+  para o TROCAHAB, para `acessar_transacao` e para a ficha do pensionista.
 
 ### Alterado — SEI 5.0.4
 O ColaboraGov/MGI passou do SEI 4.1.5 para o **5.0.4** no fim de setembro de
