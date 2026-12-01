@@ -44,7 +44,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from selenium.common.exceptions import (
@@ -145,10 +145,19 @@ class EditarConteudo:
             âncora de :func:`montar_link_documento`) junto de campos de texto
             escapados, numa **única** passada. Placeholders fora de
             ``substituicoes`` levantam ``ValueError``.
+        transformar: edição que **não cabe em placeholders** (ex.: marcar
+            "(X)" numa linha específica de uma tabela cujas células são todas
+            "( )", ou escrever num parágrafo vazio abaixo de outro). Função que
+            recebe o HTML de **cada seção editável** — já com ``substituicoes``
+            aplicadas — e devolve o HTML novo, ou ``None`` para deixar a seção
+            como está. Precisa alterar ao menos uma seção; senão nada é salvo e
+            :class:`EditarConteudoError` é levantada. Com ``transformar``,
+            ``substituicoes`` é opcional.
         timeout: espera máxima por elemento/janela, em segundos.
 
     Raises:
-        ValueError: se ``substituicoes`` for vazio ou tiver chave/valor inválido.
+        ValueError: se não houver ``substituicoes`` (dict não-vazio) nem
+            ``transformar``, ou se ``substituicoes`` tiver chave/valor inválido.
     """
 
     ICONE_EDITAR = "Editar Conteúdo"
@@ -258,15 +267,24 @@ class EditarConteudo:
     def __init__(
         self,
         driver,
-        substituicoes: dict[str, str],
+        substituicoes: dict[str, str] | None = None,
         *,
         exigir_todas: bool = True,
         escapar_html: bool = True,
         chaves_html: Iterable[str] | None = None,
+        transformar: Callable[[str], str | None] | None = None,
         timeout: float = 10,
     ):
-        if not substituicoes or not isinstance(substituicoes, dict):
-            raise ValueError("substituicoes deve ser um dict não-vazio")
+        if transformar is not None and not callable(transformar):
+            raise ValueError("transformar deve ser uma função HTML -> HTML (ou None)")
+        if substituicoes is None:
+            substituicoes = {}
+        if not isinstance(substituicoes, dict):
+            raise ValueError("substituicoes deve ser um dict")
+        if not substituicoes and transformar is None:
+            raise ValueError(
+                "informe substituicoes (dict não-vazio) e/ou transformar"
+            )
         for chave, valor in substituicoes.items():
             if not isinstance(chave, str) or not chave.strip():
                 raise ValueError(f"placeholder inválido: {chave!r}")
@@ -287,6 +305,7 @@ class EditarConteudo:
         self.exigir_todas = exigir_todas
         self.escapar_html = escapar_html
         self.chaves_html = chaves_html
+        self.transformar = transformar
         self.timeout = timeout
 
     def editar(self) -> dict[str, int]:
@@ -378,6 +397,7 @@ class EditarConteudo:
 
         contagens = {ph: 0 for ph in self.substituicoes}
         novos: dict[str, str] = {}
+        transformadas: list[str] = []
         for nome, conteudo in editaveis.items():
             novo = conteudo
             for ph, valor in self.substituicoes.items():
@@ -388,6 +408,16 @@ class EditarConteudo:
                 escapar = self.escapar_html and ph not in self.chaves_html
                 texto = html.escape(valor, quote=False) if escapar else valor
                 novo = novo.replace(ph, texto)
+            if self.transformar is not None:
+                resultado = self.transformar(novo)
+                if resultado is not None and not isinstance(resultado, str):
+                    raise EditarConteudoError(
+                        "transformar deve devolver str ou None (recebi "
+                        f"{type(resultado).__name__}); nada foi salvo"
+                    )
+                if resultado is not None and resultado != novo:
+                    novo = resultado
+                    transformadas.append(nome)
             if novo != conteudo:
                 novos[nome] = novo
 
@@ -398,6 +428,11 @@ class EditarConteudo:
                 + ", ".join(repr(p) for p in faltantes)
                 + " — confira o texto do modelo (placeholder fragmentado por "
                 "formatação parcial também não é encontrado)"
+            )
+        if self.transformar is not None and not transformadas:
+            raise EditarConteudoError(
+                "a transformação não alterou nenhuma seção editável (nada foi "
+                "salvo) — o documento não tem a estrutura que o transformador espera"
             )
         if not novos:
             _log.warning("Nenhuma substituição aplicada (nada a salvar)")
@@ -421,6 +456,17 @@ class EditarConteudo:
             raise EditarConteudoError(
                 "a substituição não ficou no editor (nada foi salvo): "
                 + ", ".join(repr(p) for p in nao_gravados)
+            )
+        # Seção transformada que, relida, continua igual ao original: a escrita
+        # não pegou (nada foi salvo).
+        nao_transformadas = sorted(
+            nome for nome in transformadas
+            if relidos.get(nome, {}).get("conteudo", "") == editaveis[nome]
+        )
+        if nao_transformadas:
+            raise EditarConteudoError(
+                "a transformação não ficou no editor (nada foi salvo): seção "
+                + ", ".join(repr(n) for n in nao_transformadas)
             )
 
         sobras = sorted(

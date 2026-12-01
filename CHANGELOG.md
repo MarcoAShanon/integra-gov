@@ -5,6 +5,19 @@ e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Adicionado
+- **`EditarConteudo` aceita `transformar=`** para edições que não cabem em
+  placeholders: uma função que recebe o HTML de cada seção editável (já com
+  `substituicoes` aplicadas) e devolve o HTML novo, ou `None` para deixar a
+  seção como está. Caso real: o Termo de Encerramento do SEI, cuja tabela de
+  motivos tem todas as células "( )" iguais — só a linha "Outros motivos"
+  recebe o "(X)", e o cargo vai no parágrafo vazio abaixo do nome. Com
+  `transformar`, `substituicoes` é opcional. A transformação precisa alterar
+  ao menos uma seção, e a seção alterada é relida após a escrita; nos dois
+  casos de falha nada é salvo (`EditarConteudoError`). Verificado ao vivo no
+  SEI 5.0.4 (01/12/2026) injetando o HTML no editor sem salvar; a gravação
+  confirmada é a mesma já usada pelos placeholders.
+
 ### Alterado
 - **O piso de Python subiu de 3.9 para 3.10** (`requires-python >=3.10`). O
   3.9 saiu de suporte em outubro de 2025 e a imagem atual do CI
