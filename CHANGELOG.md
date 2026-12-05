@@ -5,6 +5,12 @@ e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Corrigido
+- **Login no SEI voltou a funcionar após a mudança da tela de login (05/12/2026).**
+  O botão "Acessar" passou a ter o id `sbmAcessar` (antes `Acessar`); `LoginSei`
+  procurava só o id antigo e falhava com "botão de acesso não encontrado". Agora
+  aceita os dois ids.
+
 ### Adicionado
 - **`EditarConteudo` aceita `transformar=`** para edições que não cabem em
   placeholders: uma função que recebe o HTML de cada seção editável (já com

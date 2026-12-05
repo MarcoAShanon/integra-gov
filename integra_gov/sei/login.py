@@ -64,6 +64,8 @@ class LoginSei:
     PWD_SENHA = "pwdSenha"
     SEL_ORGAO = "selOrgao"
     BTN_ACESSAR = "Acessar"
+    # Em 05/12/2026 o SEI passou a usar "sbmAcessar"; aceita os dois ids.
+    XPATH_BTN_ACESSAR = '//*[@id="Acessar" or @id="sbmAcessar"]'
     TIMEOUT_ALERTA = 2
 
     def __init__(
@@ -123,7 +125,7 @@ class LoginSei:
 
         try:
             wait.until(
-                EC.element_to_be_clickable((By.ID, self.BTN_ACESSAR))
+                EC.element_to_be_clickable((By.XPATH, self.XPATH_BTN_ACESSAR))
             ).click()
         except TimeoutException as exc:
             raise SeiLoginError("botão de acesso não encontrado") from exc
